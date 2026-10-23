@@ -6,8 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { ArrowUpRight, ChevronDown, X } from "lucide-react";
-import { parse } from "yaml";
-import raw from "@/app/data/commission.yaml?raw";
+import { commission } from "@/app/_comps/lib/site";
 import SpecularButton from "@/app/_comps/ui/button";
 import { Github } from "@/app/_comps/ui/icons";
 import { icon_src } from "@/app/_comps/ui/small-widget";
@@ -56,48 +55,7 @@ type Props = {
   onClose: () => void;
 };
 
-const media_files = import.meta.glob(
-  "../../../static/images/projects/**/*.{svg,png,jpg,jpeg,gif,webp,avif,ico,bmp}",
-);
-
-function slug(name: string) {
-  return name
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
-function served(path: string) {
-  const norm = path.replace(/\\/g, "/");
-  const i = norm.lastIndexOf("/images/projects/");
-  return i === -1 ? "" : norm.slice(i);
-}
-
-function media(name: string) {
-  const s = slug(name);
-  let logo = "";
-  let banner = "";
-  for (const path of Object.keys(media_files)) {
-    const url = served(path);
-    const m = url.match(/\/images\/projects\/([^/]+)\/(logo|banner)\.[^.]+$/i);
-    if (!m || m[1] !== s) continue;
-    if (m[2].toLowerCase() === "logo") logo = url;
-    else banner = url;
-  }
-  return { logo, banner };
-}
-
-function load(): Data {
-  const data = parse(raw) as Data;
-  if (!data.work?.name) return data;
-  return {
-    ...data,
-    work: { ...data.work, ...media(data.work.name) },
-  };
-}
-
-const data = load();
+const data = commission as Data;
 
 function gh(v?: string) {
   if (!v) return "";

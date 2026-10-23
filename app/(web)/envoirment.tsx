@@ -1,17 +1,10 @@
-import { useEffect, useState } from "react";
 import { Page } from "@/app/_comps/layout";
+import { info } from "@/app/_comps/lib/site";
 import { icon_bugs } from "@/app/_comps/ui/small-widget";
-import { Pills, Rows, type Info } from "@/app/_comps/ui/envoirment/shared";
+import { Pills, Rows } from "@/app/_comps/ui/envoirment/shared";
 
 export default function EnvoirmentPage() {
-  const [info, setInfo] = useState<Info | null>(null);
   const bugs = icon_bugs();
-
-  useEffect(() => {
-    void fetch("/api/v2/info")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setInfo(d));
-  }, []);
 
   const hardware = Object.entries(info?.hardware || {}).map(([key, item]) => ({
     ...item,
@@ -59,37 +52,33 @@ export default function EnvoirmentPage() {
             </div>
           ) : null}
 
-          {!info ? (
-            <p className="text-[13px] text-[var(--white)]/40">loading…</p>
-          ) : (
-            <div className="rise space-y-10" style={{ animationDelay: "60ms" }}>
-              <Rows
-                label="hardware"
-                note="the box and peripherals on my desk"
-                items={hardware}
-              />
-              <Rows
-                label="workstation"
-                note="os, editors, and browsers i bounce between"
-                items={workstation}
-              />
-              <Pills
-                label="terminal"
-                note="where most of the work actually happens"
-                items={software?.terminal}
-              />
-              <Pills
-                label="in my dock"
-                note="daily apps always one click away"
-                items={software?.["daily apps"]}
-              />
-              <Pills
-                label="tools i reach for"
-                note="cli and utilities that stay installed"
-                items={software?.tools}
-              />
-            </div>
-          )}
+          <div className="rise space-y-10" style={{ animationDelay: "60ms" }}>
+            <Rows
+              label="hardware"
+              note="the box and peripherals on my desk"
+              items={hardware}
+            />
+            <Rows
+              label="workstation"
+              note="os, editors, and browsers i bounce between"
+              items={workstation}
+            />
+            <Pills
+              label="terminal"
+              note="where most of the work actually happens"
+              items={software?.terminal}
+            />
+            <Pills
+              label="in my dock"
+              note="daily apps always one click away"
+              items={software?.["daily apps"]}
+            />
+            <Pills
+              label="tools i reach for"
+              note="cli and utilities that stay installed"
+              items={software?.tools}
+            />
+          </div>
         </div>
       </section>
     </Page>

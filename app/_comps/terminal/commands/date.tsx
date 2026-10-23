@@ -1,3 +1,5 @@
+import { me } from "@/app/_comps/lib/site";
+
 function fmt(d: Date, tz: string) {
   try {
     return new Intl.DateTimeFormat("en-GB", {
@@ -25,16 +27,10 @@ function device_tz() {
   }
 }
 
-async function run(_args: string[]) {
+function run(_args: string[]) {
   const d = new Date();
   const yours = device_tz();
-
-  let mine = "Europe/Amsterdam";
-  try {
-    const res = await fetch("/api/v2/me", { cache: "no-store" });
-    const data = (await res.json()) as { timezone?: string };
-    if (data.timezone) mine = data.timezone;
-  } catch {}
+  const mine = me.timezone || "Europe/Amsterdam";
 
   return [
     `device  ${fmt(d, yours)}`,

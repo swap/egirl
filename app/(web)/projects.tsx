@@ -1,21 +1,13 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Handshake } from "lucide-react";
 import { Page } from "@/app/_comps/layout";
+import { projects } from "@/app/_comps/lib/site";
 import SpecularButton from "@/app/_comps/ui/button";
 import { CommissionsModal } from "@/app/_comps/ui/commissions";
 import { Explorer } from "@/app/_comps/ui/projects/explorer";
-import type { Data } from "@/app/_comps/ui/projects/shared";
 
 export default function ProjectsPage() {
-  const [data, setData] = useState<Data | null>(null);
   const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    void fetch("/api/v2/projects")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setData(d || { projects: [], small: [], contributions: [], older: [] }))
-      .catch(() => setData({ projects: [], small: [], contributions: [], older: [] }));
-  }, []);
 
   return (
     <Page>
@@ -50,11 +42,7 @@ export default function ProjectsPage() {
             </SpecularButton>
           </header>
 
-          {!data ? (
-            <p className="text-[13px] text-[var(--white)]/40">loading…</p>
-          ) : (
-            <Explorer data={data} />
-          )}
+          <Explorer data={projects} />
         </div>
       </section>
       <CommissionsModal open={open} onClose={() => setOpen(false)} />

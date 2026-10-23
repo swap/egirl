@@ -114,6 +114,9 @@ export default defineConfig({
         },
       ],
     },
+    define: {
+      __SPONSOR_URL__: JSON.stringify(process.env.sponsor || ""),
+    },
     plugins: [tailwindcss()],
   },
 });

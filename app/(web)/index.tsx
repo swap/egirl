@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState } from "react";
 import { BriefcaseBusiness, Handshake } from "lucide-react";
 import { Page } from "@/app/_comps/layout";
+import { me } from "@/app/_comps/lib/site";
 import { CommissionsModal } from "@/app/_comps/ui/commissions";
 import { Discord, Github, Telegram } from "@/app/_comps/ui/icons";
 import { NowPlaying } from "@/app/_comps/ui/player";
@@ -9,30 +10,19 @@ import { Action } from "@/app/_comps/ui/home/action";
 import { Bio } from "@/app/_comps/ui/home/bio";
 import { Games } from "@/app/_comps/ui/home/games";
 import { Subject } from "@/app/_comps/ui/home/subject";
-import type { Me, Section } from "@/app/_comps/ui/home/types";
 
 export default function IndexPage() {
-  const [me, setMe] = useState<Me | null>(null);
   const [open, setOpen] = useState(false);
   const [section, setSection] = useState(-1);
 
-  useEffect(() => {
-    void fetch("/api/v2/me")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: Me | null) => {
-        setMe(d);
-        setSection(-1);
-      });
-  }, []);
-
-  const name = me?.name || "…";
-  const links = me?.links || {};
-  const greeting = me?.greeting || "hey there";
-  const sections = me?.sections || [];
+  const name = me.name || "…";
+  const links = me.links || {};
+  const greeting = me.greeting || "hey there";
+  const sections = me.sections || [];
   const active = section >= 0 ? sections[section] : null;
   const games = active?.games || [];
   const description =
-    games.length > 0 ? "" : active?.description || me?.description || "";
+    games.length > 0 ? "" : active?.description || me.description || "";
   const panelKey = active?.id || "home";
   const tab =
     "font-medium outline-none transition-[color,opacity,font-size,letter-spacing] duration-300 ease-out";
@@ -77,7 +67,7 @@ export default function IndexPage() {
       : []),
   ];
 
-  const showCommission = me?.commissions?.enabled !== false;
+  const showCommission = me.commissions?.enabled !== false;
 
   return (
     <Page>
@@ -124,39 +114,35 @@ export default function IndexPage() {
             {panel ? <Subject id={panelKey}>{panel}</Subject> : null}
           </header>
 
-          {!me ? (
-            <p className="text-[14px] text-[var(--white)]/40">loading…</p>
-          ) : (
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                {actions.map((s, i) => (
-                  <Action
-                    key={s.key}
-                    icon={s.icon}
-                    label={s.label}
-                    href={s.href as string}
-                    delay={140 + i * 45}
-                  />
-                ))}
-                {showCommission ? (
-                  <Action
-                    icon={<Handshake />}
-                    label="commission"
-                    delay={140 + actions.length * 45}
-                    onClick={() => setOpen(true)}
-                  />
-                ) : null}
-                <div
-                  className="rise"
-                  style={{
-                    animationDelay: `${140 + (actions.length + (showCommission ? 1 : 0)) * 45}ms`,
-                  }}
-                >
-                  <SponsorBadge />
-                </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              {actions.map((s, i) => (
+                <Action
+                  key={s.key}
+                  icon={s.icon}
+                  label={s.label}
+                  href={s.href as string}
+                  delay={140 + i * 45}
+                />
+              ))}
+              {showCommission ? (
+                <Action
+                  icon={<Handshake />}
+                  label="commission"
+                  delay={140 + actions.length * 45}
+                  onClick={() => setOpen(true)}
+                />
+              ) : null}
+              <div
+                className="rise"
+                style={{
+                  animationDelay: `${140 + (actions.length + (showCommission ? 1 : 0)) * 45}ms`,
+                }}
+              >
+                <SponsorBadge />
               </div>
             </div>
-          )}
+          </div>
         </div>
       </section>
       <CommissionsModal open={open} onClose={() => setOpen(false)} />

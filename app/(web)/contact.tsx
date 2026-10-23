@@ -1,41 +1,17 @@
-import { useEffect, useState } from "react";
 import { Page } from "@/app/_comps/layout";
+import { me as profile } from "@/app/_comps/lib/site";
 import { Chip } from "@/app/_comps/ui/glass";
 import { Mail, Github, Telegram } from "@/app/_comps/ui/icons";
 import { useClock } from "@/app/_comps/lib/clock";
 import { Main, Row } from "@/app/_comps/ui/contact/main";
-import { empty, from, hrefs, type Me } from "@/app/_comps/ui/contact/shared";
+import { from, hrefs } from "@/app/_comps/ui/contact/shared";
 
 export default function ContactPage() {
-  const [me, setMe] = useState<Me>(empty);
-  const [ready, setReady] = useState(false);
+  const me = from(profile);
   const clock = useClock(me.timezone);
   const links = hrefs(me);
-
-  useEffect(() => {
-    let live = true;
-
-    void fetch("/api/v2/me")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (live) setMe(from(d));
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (live) setReady(true);
-      });
-
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  const github = me.github
-    ? `@${me.github}`
-    : ready
-      ? "not listed"
-      : "loading…";
-  const email = me.email || (ready ? "not listed" : "loading…");
+  const github = me.github ? `@${me.github}` : "not listed";
+  const email = me.email || "not listed";
 
   return (
     <Page>
@@ -59,7 +35,7 @@ export default function ContactPage() {
           </header>
 
           <div className="mt-7 grid gap-3 lg:grid-cols-[1.08fr_0.92fr]">
-            <Main me={me} ready={ready} />
+            <Main me={me} ready />
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
               <Row
                 delay={120}

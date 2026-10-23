@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { bugs, get } from "@/app/_comps/lib/commands";
+import { me as profile } from "@/app/_comps/lib/site";
 
 let nid = 0;
 
@@ -161,7 +162,11 @@ function Terminal({ onClose }: Props) {
   const [busy, set_busy] = useState(false);
   const [view, set_view] = useState<ReactNode>(null);
   const [fetch_on, set_fetch_on] = useState(true);
-  const [me, set_me] = useState<Me | null>(null);
+  const [me, set_me] = useState<Me>({
+    name: profile.name,
+    host: "egirl",
+    timezone: profile.timezone,
+  });
   const [opened, set_opened] = useState(() => Date.now());
   const [cols, set_cols] = useState(80);
   const [rows, set_rows] = useState(24);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { sponsor } from "@/app/_comps/lib/site";
 import SpecularButton from "@/app/_comps/ui/button";
 import { icon_src } from "@/app/_comps/ui/small-widget";
 
@@ -10,19 +10,6 @@ type Sponsor = {
   colors?: string[];
   url?: string;
 };
-
-function useSponsor() {
-  const [data, setData] = useState<Sponsor | null>(null);
-
-  useEffect(() => {
-    void fetch("/api/v2/sponsor")
-      .then((r) => (r.ok ? r.json() : { enabled: false }))
-      .then((json: Sponsor) => setData(json))
-      .catch(() => setData({ enabled: false }));
-  }, []);
-
-  return data;
-}
 
 function active(s: Sponsor | null) {
   if (!s) return false;
@@ -57,7 +44,7 @@ function mix(c: string, into: string, t: number) {
 }
 
 function SponsorBadge({ className = "" }: { className?: string }) {
-  const s = useSponsor();
+  const s = sponsor as Sponsor;
   if (!active(s)) return null;
 
   const name = s!.name!.trim();
@@ -108,5 +95,5 @@ function SponsorBadge({ className = "" }: { className?: string }) {
   );
 }
 
-export { useSponsor, active, SponsorBadge };
+export { active, SponsorBadge };
 export type { Sponsor };
