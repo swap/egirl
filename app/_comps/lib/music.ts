@@ -1,5 +1,14 @@
 import { get_connection, get_track, type Connection } from "./spdrm";
 import { get_richsync } from "./musixmatch";
+import {
+  get_tracks as lfm_get_tracks,
+  get_albums as lfm_get_albums,
+  get_all_albums as lfm_get_all_albums,
+  get_artists as lfm_get_artists,
+  get_loved as lfm_get_loved,
+  get_plays as lfm_get_plays,
+  get_history as lfm_get_history,
+} from "./lastfm";
 
 type Word = {
   start: number;
@@ -1372,20 +1381,9 @@ async function enrich_list(
   );
 }
 
-const LFM_KEY = process.env.LASTFM_API_KEY!;
-const LFM_USER = process.env.LASTFM_USER!;
 const LFM_ALBUMS = 20;
 const LFM_TRACKS = 16;
 const LFM_ARTISTS = 52;
-const LFM_FETCH = "100";
-const LFM_LOVED_FETCH = "1000";
-
-function lfm_period() {
-  const raw = (process.env.LASTFM_PERIOD || "").trim().toLowerCase();
-  if (raw === "1m") return "1month";
-  if (raw === "1y") return "12month";
-  return "overall";
-}
 
 function norm(s: string) {
   return s
@@ -1468,134 +1466,6 @@ type Artist = {
   plays: number;
 };
 
-async function lfm(method: string, extra: Record<string, string> = {}) {
-  const params = new URLSearchParams({
-    method,
-    user: LFM_USER,
-    api_key: LFM_KEY,
-    format: "json",
-    ...extra,
-  });
-  const res = await fetch(`https://ws.audioscrobbler.com/2.0/?${params}`);
-  if (!res.ok) throw new Error("lastfm");
-  return res.json();
-}
-
-function lfm_img(items: { image?: { "#text": string; size: string }[] }) {
-  const list = items.image || [];
-  const pick = list.find((i) => i.size === "extralarge") || list.at(-1);
-  const url = pick?.["#text"] || "";
-  if (url.includes("2a96cbd8b46e442fc41c2b86b821562f")) return "";
-  return url;
-}
-
-function lfm_entry(
-  raw: {
-    name: string;
-    url: string;
-    playcount?: string;
-    artist?: { name?: string; "#text"?: string };
-    image?: { "#text": string; size: string }[];
-  },
-  artist_fallback = "",
-): Entry {
-  return {
-    name: raw.name,
-    artist:
-      raw.artist?.name || raw.artist?.["#text"] || artist_fallback || raw.name,
-    url: raw.url,
-    image: lfm_img(raw),
-    video: "",
-    plays: Number(raw.playcount || 0),
-  };
-}
-
-function lfm_list<T>(raw: T | T[] | undefined): T[] {
-  if (!raw) return [];
-  return Array.isArray(raw) ? raw : [raw];
-}
-
-async function get_tracks() {
-  const data = await lfm("user.gettoptracks", {
-    period: lfm_period(),
-    limit: LFM_FETCH,
-  });
-  return take_entries(
-    lfm_list(data.toptracks?.track).map((t) => lfm_entry(t)),
-    LFM_TRACKS,
-  );
-}
-
-async function get_albums() {
-  const data = await lfm("user.gettopalbums", {
-    period: lfm_period(),
-    limit: LFM_FETCH,
-  });
-  return take_entries(
-    lfm_list(data.topalbums?.album).map((t) => lfm_entry(t)),
-    LFM_ALBUMS,
-  );
-}
-
-async function get_all_albums() {
-  const data = await lfm("user.gettopalbums", {
-    period: "overall",
-    limit: LFM_FETCH,
-  });
-  return take_entries(
-    lfm_list(data.topalbums?.album).map((t) => lfm_entry(t)),
-    6,
-  );
-}
-
-async function get_artists(period = "overall") {
-  const data = await lfm("user.gettopartists", {
-    period,
-    limit: LFM_FETCH,
-  });
-  const out: Artist[] = [];
-  for (const t of lfm_list(data.topartists?.artist)) {
-    if (out.length >= LFM_ARTISTS) break;
-    const e = lfm_entry(t, (t as { name: string }).name);
-    if (is_excluded(e.name, e.artist)) continue;
-    out.push({
-      name: e.name,
-      artist: e.artist,
-      url: e.url,
-      image: e.image,
-      banner: "",
-      video: "",
-      plays: e.plays,
-    });
-  }
-  return out;
-}
-
-async function get_loved() {
-  const data = await lfm("user.getlovedtracks", { limit: LFM_LOVED_FETCH });
-  return take_entries(lfm_list(data.lovedtracks?.track).map((t) => lfm_entry(t)));
-}
-
-async function get_plays() {
-  const start = new Date();
-  start.setDate(1);
-  start.setHours(0, 0, 0, 0);
-  const from = String(Math.floor(start.getTime() / 1000));
-
-  const [info, recent] = await Promise.all([
-    lfm("user.getInfo"),
-    lfm("user.getrecenttracks", { from, limit: "1" }),
-  ]);
-
-  return {
-    total: Number(info.user?.playcount || 0),
-    month: Number(recent.recenttracks?.["@attr"]?.total || 0),
-    artists: Number(info.user?.artist_count || 0),
-    albums: Number(info.user?.album_count || 0),
-    tracks: Number(info.user?.track_count || 0),
-  };
-}
-
 type HistoryPoint = {
   from: number;
   to: number;
@@ -1605,67 +1475,43 @@ type HistoryPoint = {
   tracks: number;
 };
 
-function sample_weeks<T>(items: T[], max = 40): T[] {
-  if (items.length <= max) return items;
-  const out: T[] = [];
-  const last = items.length - 1;
-  for (let i = 0; i < max; i++) {
-    const idx = Math.round((i * last) / (max - 1));
-    if (!out.length || out[out.length - 1] !== items[idx]) out.push(items[idx]);
+async function get_tracks() {
+  const raw = await lfm_get_tracks();
+  return take_entries(raw as Entry[], LFM_TRACKS);
+}
+
+async function get_albums() {
+  const raw = await lfm_get_albums();
+  return take_entries(raw as Entry[], LFM_ALBUMS);
+}
+
+async function get_all_albums() {
+  const raw = await lfm_get_all_albums();
+  return take_entries(raw as Entry[], 6);
+}
+
+async function get_artists(period = "overall") {
+  const raw = await lfm_get_artists(period);
+  const out: Artist[] = [];
+  for (const a of raw) {
+    if (out.length >= LFM_ARTISTS) break;
+    if (is_excluded(a.name, a.artist)) continue;
+    out.push(a as Artist);
   }
   return out;
 }
 
-async function week_point(from: number, to: number): Promise<HistoryPoint> {
-  const f = String(from);
-  const t = String(to);
-  const [scrob, artists, albums, tracks] = await Promise.all([
-    lfm("user.getrecenttracks", { from: f, to: t, limit: "1" }),
-    lfm("user.getWeeklyArtistChart", { from: f, to: t }),
-    lfm("user.getWeeklyAlbumChart", { from: f, to: t }),
-    lfm("user.getWeeklyTrackChart", { from: f, to: t }),
-  ]);
-  return {
-    from,
-    to,
-    scrobbles: Number(scrob.recenttracks?.["@attr"]?.total || 0),
-    artists: lfm_list(artists.weeklyartistchart?.artist).length,
-    albums: lfm_list(albums.weeklyalbumchart?.album).length,
-    tracks: lfm_list(tracks.weeklytrackchart?.track).length,
-  };
+async function get_loved() {
+  const raw = await lfm_get_loved();
+  return take_entries(raw as Entry[]);
+}
+
+async function get_plays() {
+  return lfm_get_plays();
 }
 
 async function get_history(): Promise<HistoryPoint[]> {
-  try {
-    const [list, info] = await Promise.all([
-      lfm("user.getWeeklyChartList"),
-      lfm("user.getInfo"),
-    ]);
-    const since = Number(
-      info.user?.registered?.unixtime ||
-        info.user?.registered?.["#text"] ||
-        0,
-    );
-    const weeks = lfm_list(
-      list.weeklychartlist?.chart as { from: string; to: string }[] | undefined,
-    )
-      .map((w) => ({ from: Number(w.from), to: Number(w.to) }))
-      .filter(
-        (w) =>
-          w.from > 0 &&
-          w.to > w.from &&
-          (!since || w.to >= since),
-      )
-      .sort((a, b) => a.from - b.from);
-    if (!weeks.length) return [];
-    const points = sample_weeks(weeks, 28);
-    const rows = await map_pool(points, 4, (w) => week_point(w.from, w.to));
-    let start = 0;
-    while (start < rows.length - 1 && !rows[start].scrobbles) start++;
-    return rows.slice(start);
-  } catch {
-    return [];
-  }
+  return lfm_get_history();
 }
 
 async function get_stats() {

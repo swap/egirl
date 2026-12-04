@@ -5,7 +5,7 @@ HOST = "0.0.0.0"
 PORT = "2000"
 
 [phases.setup]
-nixPkgs = ["curl", "unzip"]
+nixPkgs = ["curl", "unzip", "python312"]
 cmds = [
   "curl -fsSL -o /tmp/bun.zip https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-linux-x64.zip",
   "rm -rf /tmp/bun-extract",
@@ -22,4 +22,4 @@ cmds = ["export PATH=/app/bin:$PATH; bun install --frozen-lockfile"]
 cmds = ["export PATH=/app/bin:$PATH; bun run build"]
 
 [start]
-cmd = "export PATH=/app/bin:$PATH; exec /app/bin/bun start"
+cmd = "export PATH=/app/bin:$PATH; python3 /app/lfm-relay.py & sleep 1; exec /app/bin/bun start"
